@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+
+    <style>
+
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg,#0f172a,#1e293b);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin:0;
+            color:white;
+        }
+
+        .box {
+            background: rgba(15,23,42,0.9);
+            padding: 30px;
+            width: 350px;
+            border-radius: 20px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        h2{
+            text-align:center;
+            color:#38bdf8;
+            margin-bottom:20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border:none;
+            border-radius:10px;
+            background:#1e293b;
+            color:white;
+            outline:none;
+            box-sizing:border-box;
+        }
+
+        input::placeholder{
+            color:#94a3b8;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #38bdf8;
+            color: #001018;
+            border: none;
+            border-radius:10px;
+            cursor: pointer;
+            font-weight:bold;
+            transition:0.3s;
+        }
+
+        button:hover {
+            background: #0ea5e9;
+        }
+
+        #msg {
+            margin-top: 10px;
+            color: #f87171;
+            text-align:center;
+        }
+
+        a {
+            display: block;
+            margin-top: 15px;
+            text-align: center;
+            color:#38bdf8;
+            text-decoration:none;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+    <h2>🧠 AI Health Login</h2>
+
+    <input type="email" id="email" placeholder="Email">
+
+    <input type="password" id="password" placeholder="Password">
+
+    <button type="button" onclick="login()">
+        Login
+    </button>
+
+    <p id="msg"></p>
+
+    <a href="/signup">Create account</a>
+
+</div>
+
+<script>
+
+async function login() {
+
+    console.log("Login clicked");
+
+    let email = document.getElementById("email").value.trim();
+
+    let password = document.getElementById("password").value.trim();
+
+    let msg = document.getElementById("msg");
+
+
+    // CHECK EMPTY
+    if (!email || !password) {
+
+        msg.innerText = "Please fill all fields";
+
+        return;
+    }
+
+
+    try {
+
+        let response = await fetch("/login", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+
+        });
+
+
+        let data = await response.json();
+
+        console.log(data);
+
+
+        // SUCCESS
+        if (data.redirect) {
+
+            msg.style.color = "#22c55e";
+
+            msg.innerText = "Login successful...";
+
+            window.location.href = data.redirect;
+
+        }
+
+        // ERROR
+        else {
+
+            msg.style.color = "#f87171";
+
+            msg.innerText = data.error;
+        }
+
+    }
+
+    catch (error) {
+
+        console.log(error);
+
+        msg.innerText = "Server error";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>

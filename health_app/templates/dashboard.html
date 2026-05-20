@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Health Dashboard</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI;
+}
+
+body{
+    height:100vh;
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    color:white;
+    overflow:hidden;
+}
+
+.container{display:flex;height:100vh}
+
+/* LEFT */
+.left-panel{
+    width:260px;
+    background:#0f172a;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+}
+
+.delete-btn{
+    background:transparent;
+    border:none;
+    cursor:pointer;
+    font-size:16px;
+    margin-left:8px;
+}
+
+.logo{
+    color:#38bdf8;
+    font-weight:bold;
+    margin-bottom:15px;
+}
+
+.new-chat-btn{
+    padding:10px;
+    margin-bottom:20px;
+    border:none;
+    border-radius:8px;
+    background:#38bdf8;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.logout-btn{
+    margin-top:auto;
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    background:red;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+/* CENTER */
+.main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    padding:20px;
+}
+
+.top{
+    padding:15px;
+    background:#111827;
+    border-radius:10px;
+    margin-bottom:10px;
+}
+
+.chat{
+    flex:1;
+    overflow-y:auto;
+    padding:15px;
+    background:#0b1220;
+    border-radius:10px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.msg-row{display:flex;width:100%}
+
+.msg{
+    padding:10px 14px;
+    border-radius:12px;
+    max-width:70%;
+    white-space:pre-wrap;
+    line-height:1.4;
+}
+
+.user{
+    background:#38bdf8;
+    color:black;
+    margin-left:auto;
+}
+
+.ai{
+    background:#1f2937;
+    margin-right:auto;
+}
+
+.input-area{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+}
+
+textarea{
+    flex:1;
+    padding:10px;
+    border-radius:8px;
+    border:none;
+    outline:none;
+}
+
+.send-btn{
+    width:120px;
+    background:green;
+    color:white;
+    border:none;
+    border-radius:8px;
+}
+
+/* RIGHT */
+.right{
+    width:320px;
+    background:#0b1220;
+    padding:20px;
+    overflow-y:auto;
+}
+
+.history-search{
+    width:100%;
+    padding:10px;
+    margin-bottom:10px;
+    border-radius:8px;
+    border:none;
+    outline:none;
+}
+
+.history{
+    background:#1f2937;
+    padding:10px;
+    margin-bottom:8px;
+    border-radius:8px;
+    cursor:pointer;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.history:hover{
+    background:#334155;
+}
+
+.hidden{
+    display:none;
+}
+.history-title{
+    text-align:center;
+    font-size:16px;
+    font-weight:bold;
+    margin-bottom:10px;
+    color:#38bdf8;
+    width:100%;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LEFT -->
+<div class="left-panel">
+
+    <div class="logo">🧠 AI Health</div>
+
+    <button class="new-chat-btn" onclick="newChatPage()">
+        + New Chat
+    </button>
+
+    <div style="flex:1"></div>
+
+    <button class="logout-btn" onclick="location.href='/logout'">
+        Logout
+    </button>
+
+</div>
+
+<!-- CENTER -->
+<div class="main">
+
+    <div class="top">
+        Welcome {{ username }}
+    </div>
+
+    <div class="chat" id="chatBox">
+        <div class="msg-row">
+            <div class="msg ai">Hello 👋 Ask your symptoms</div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <textarea id="symptoms"></textarea>
+        <button class="send-btn" onclick="send()">Send</button>
+    </div>
+
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+
+    <h4 class="history-title">History</h4>
+
+    <!-- 🔍 SEARCH BOX -->
+    <input type="text"
+           class="history-search"
+           placeholder="Search history..."
+           onkeyup="searchHistory(this.value)">
+
+    <div id="historyBox"></div>
+</div>
+
+</div>
+
+<script>
+
+let historyData = [];
+
+/* NEW CHAT */
+function newChatPage(){
+    document.getElementById("chatBox").innerHTML = `
+        <div class="msg-row">
+            <div class="msg ai">New chat started 👋</div>
+        </div>
+    `;
+}
+
+/* SEND */
+async function send(){
+
+    let symptoms = document.getElementById("symptoms").value;
+    if(!symptoms.trim()) return;
+
+    let chat = document.getElementById("chatBox");
+
+    chat.innerHTML += `
+        <div class="msg-row">
+            <div class="msg user">${symptoms}</div>
+        </div>
+    `;
+
+    document.getElementById("symptoms").value = "";
+
+    let res = await fetch("/analyze",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({symptoms})
+    });
+
+    let data = await res.json();
+
+    chat.innerHTML += `
+        <div class="msg-row">
+            <div class="msg ai">${data.result || data.error}</div>
+        </div>
+    `;
+
+    loadHistory();
+}
+
+/* LOAD HISTORY */
+async function loadHistory(){
+
+    let res = await fetch("/history");
+    historyData = await res.json();
+    
+
+    renderHistory(historyData);
+}
+
+/* RENDER HISTORY */
+function renderHistory(data){
+
+    let box = document.getElementById("historyBox");
+    box.innerHTML = "";
+
+    data.forEach(h => {
+
+        let div = document.createElement("div");
+        div.className = "history";
+
+       div.innerHTML = `
+    <span>${h.message}</span>
+    <button class="delete-btn">🗑️</button>
+`;
+
+        div.onclick = () => {
+            document.getElementById("chatBox").innerHTML = `
+                <div class="msg-row">
+                    <div class="msg user">${h.message}</div>
+                </div>
+                <div class="msg-row">
+                    <div class="msg ai">${h.response}</div>
+                </div>
+            `;
+        };
+
+        div.querySelector(".delete-btn").onclick = async (e) => {
+
+            e.stopPropagation();
+
+            let res = await fetch(`/delete_chat/${h.id}`, {
+                method: "DELETE"
+            });
+
+            let result = await res.json();
+
+            if(result.message){
+                div.remove();
+            }
+        };
+
+        box.appendChild(div);
+
+    });
+}
+
+/* 🔍 SEARCH FUNCTION */
+function searchHistory(query){
+
+    query = query.toLowerCase();
+
+    let filtered = historyData.filter(h =>
+        h.message.toLowerCase().includes(query)
+    );
+
+    renderHistory(filtered);
+}
+
+window.onload = loadHistory;
+
+</script>
+
+</body>
+</html>
